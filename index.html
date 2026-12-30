@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0c0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Hlasový AI telefon napojený na Gemini Live API. Zavolej si a mluv živě česky přímo z prohlížeče." />
+  <title>Eda — AI Telefon</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-glow ambient-glow--top"></div>
+    <div class="ambient-glow ambient-glow--bottom"></div>
+  </div>
+
+  <main class="phone-shell" id="phoneShell" data-state="idle">
+    <!-- Top bar -->
+    <header class="top-bar">
+      <div class="signal-pill" id="connectionBadge">
+        <span class="signal-dot" id="signalDot"></span>
+        <span id="signalText">Připraveno</span>
+      </div>
+      <button
+        type="button"
+        class="icon-btn"
+        id="openSettingsBtn"
+        aria-label="Nastavení hovoru a API klíče"
+        title="Nastavení"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Caller identity -->
+    <section class="caller-header" aria-live="polite">
+      <p class="caller-subtitle" id="callerSubtitle">Hlasový AI asistent</p>
+      <h1 class="caller-name" id="callerName">Eda</h1>
+      <p class="call-timer" id="callTimer">Klepni na zelené tlačítko pro hovor</p>
+    </section>
+
+    <!-- Voice visualizer & avatar stage -->
+    <section class="visualizer-stage" aria-label="Vizualizace hlasu">
+      <canvas id="voiceCanvas" class="voice-canvas" width="360" height="360"></canvas>
+      <div class="avatar-core" id="avatarCore">
+        <span class="avatar-monogram" id="avatarMonogram">E</span>
+      </div>
+      <div class="speaking-hint" id="speakingHint"></div>
+    </section>
+
+    <!-- Status / toast message -->
+    <div class="status-banner" id="statusBanner" role="alert" hidden>
+      <span id="statusBannerText"></span>
+    </div>
+
+    <!-- Call controls -->
+    <footer class="controls-dock">
+      <!-- Active call controls -->
+      <div class="call-actions call-actions--active" id="activeControls" hidden>
+        <button type="button" class="control-circle control-circle--secondary" id="muteBtn" aria-pressed="false">
+          <span class="control-icon" id="muteIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </span>
+          <span class="control-label" id="muteLabel">Ztlumit</span>
+        </button>
+
+        <button type="button" class="control-circle control-circle--hangup" id="hangupBtn" aria-label="Ukončit hovor">
+          <span class="control-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 0 1-.29-.7c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
+            </svg>
+          </span>
+          <span class="control-label">Položit</span>
+        </button>
+
+        <button type="button" class="control-circle control-circle--secondary" id="speakerBtn" aria-pressed="true">
+          <span class="control-icon" id="speakerIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+          </span>
+          <span class="control-label" id="speakerLabel">Zvuk</span>
+        </button>
+      </div>
+
+      <!-- Idle call trigger -->
+      <div class="call-actions call-actions--idle" id="idleControls">
+        <button type="button" class="control-circle control-circle--call" id="callBtn" aria-label="Zahájit hovor">
+          <span class="control-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6.62 10.79a15.053 15.053 0 0 0 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+            </svg>
+          </span>
+          <span class="control-label">Zavolat</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Settings Sheet -->
+  <div class="sheet-backdrop" id="settingsBackdrop" hidden>
+    <section class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="settingsTitle">Nastavení telefonu</h2>
+        <button type="button" class="icon-btn icon-btn--small" id="closeSettingsBtn" aria-label="Zavřít nastavení">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="settings-form">
+        <div class="field">
+          <label for="apiKeyInput">Google AI Studio API klíč</label>
+          <div class="input-row">
+            <input
+              type="password"
+              id="apiKeyInput"
+              placeholder="AIza..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="text-btn" id="toggleKeyBtn">Zobrazit</button>
+          </div>
+          <p class="field-hint">
+            Klíč se ukládá pouze do tohoto prohlížeče (localStorage). Zdarma ho získáš v
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.
+          </p>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="voiceSelect">Hlas asistenta</label>
+            <select id="voiceSelect">
+              <option value="Puck">Puck (mužský, přirozený)</option>
+              <option value="Charon">Charon (mužský, hlubší)</option>
+              <option value="Fenrir">Fenrir (mužský, výrazný)</option>
+              <option value="Aoede">Aoede (ženský, přirozený)</option>
+              <option value="Kore">Kore (ženský, jasný)</option>
+              <option value="Leda">Leda (ženský, klidný)</option>
+              <option value="Zephyr">Zephyr (ženský, svižný)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="modelSelect">Gemini Live model</label>
+            <select id="modelSelect">
+              <option value="models/gemini-live-1">gemini-live-1 (doporučeno)</option>
+              <option value="models/gemini-4-live">gemini-4-live</option>
+              <option value="models/gemini-2.5-flash-native-audio-preview-12-2025">gemini-2.5-flash-native-audio</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="nameInput">Jméno volaného</label>
+          <input type="text" id="nameInput" maxlength="32" placeholder="Eda" />
+        </div>
+
+        <div class="field">
+          <label for="promptInput">Osobnost / instrukce</label>
+          <textarea id="promptInput" rows="3" placeholder="Jak má Eda mluvit..."></textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <label>Paměť Edy (co si pamatuje z hovorů)</label>
+            <button type="button" class="link-btn" id="clearMemoryBtn">Vymazat vše</button>
+          </div>
+          <ul class="memory-list" id="memoryList"></ul>
+          <p class="field-hint">
+            Když Edovi během hovoru řekneš „pamatuj si, že...“, uloží si to sem a bude to vědět i při dalším zavolání.
+          </p>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="submit" class="primary-btn" id="saveSettingsBtn">Uložit nastavení</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
