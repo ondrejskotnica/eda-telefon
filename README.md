@@ -1,18 +1,20 @@
-# AI Telefon (Gemini Live API + Cloudflare Pages)
+# Eda — Hlasový & Video AI Telefon
 
-Jednoduchý webový telefon, přes který si můžeš zdarma živě zavolat s hlasovým AI asistentem v češtině.
+Otevřená webová aplikace, přes kterou si můžeš zdarma zavolat s hlasovým AI asistentem **Edou** v češtině (přímo z prohlížeče nebo jako PWA aplikace na mobilu). Běží čistě na frontendu přes **Gemini Live API** (`BidiGenerateContent`) — bez backendu, bez databáze a bez ukládání klíčů na server.
 
-## Jak nasadit na Cloudflare Pages (`*.pages.dev`)
+## Funkce
+- **Živý hlasový hovor v češtině** — obousměrný 16 kHz / 24 kHz audio stream s okamžitým skákáním do řeči (barge-in) a vyzváněcím tónem.
+- **Videohovor (kamera)** — během hovoru zapneš přední nebo zadní kameru a Eda vidí, co mu ukazuješ.
+- **Přístup na internet (Google Search)** — Eda dokáže vyhledat aktuální počasí, zprávy nebo fakta přímo během hovoru.
+- **Dlouhodobá paměť** — řekni mu *„Edo, pamatuj si, že...“* a uloží si to do paměti v prohlížeči (`localStorage`) pro příští hovory.
+- **Živý přepis hovoru a psaní** — titulky v reálném čase a výsuvný panel s historií hovoru + možností psát zprávy za běhu.
+- **Rychlé režimy** — *Parťák*, *Poradce*, *Angličtina*, *Vtipálek* + výběr hlasu a vlastních instrukcí.
+- **Připraveno na mobil (PWA)** — přidej si stránku na plochu iPhonu/Androidu jako normální aplikaci.
 
-1. Otevři [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Pages** → **Direct Upload**.
-2. Pojmenuj projekt (např. `muj-ai-telefon`) a přetáhni sem složku `ai-telefon` (nebo soubor `ai-telefon.zip`).
-3. Klikni na **Deploy site** — za pár sekund máš hotovou HTTPS adresu `https://muj-ai-telefon.pages.dev`.
+## Soukromí a API klíč (BYOK)
+Každý uživatel si zadává vlastní bezplatný klíč z [Google AI Studio](https://aistudio.google.com/apikey) v nastavení aplikace. Klíč zůstává uložený **výhradně v jeho prohlížeči (`localStorage`)** a v tomto repozitáři nejsou žádné soukromé údaje.
 
-> **Poznámka:** Mikrofon v prohlížeči vyžaduje HTTPS, což `pages.dev` zajišťuje automaticky.
-
-## Jak získat bezplatný API klíč
-
-1. Otevři [Google AI Studio – API Keys](https://aistudio.google.com/apikey) a přihlas se Google účtem.
-2. Klikni na **Create API key** a klíč zkopíruj.
-3. Na svém webu klepni vpravo nahoře na ozubené kolečko (**Nastavení**), vlož klíč a ulož. Klíč se uloží pouze do tvého prohlížeče (`localStorage`).
-4. Klepni na zelené tlačítko **Zavolat**, povol mikrofon a mluv česky!
+## Vlastní nasazení (Cloudflare Workers / Pages)
+1. Udělej si **Fork** tohoto repozitáře.
+2. V [Cloudflare Dashboard](https://dash.cloudflare.com/) zvol **Workers & Pages** → **Create application** → **From Git repository** a vyber svůj fork.
+3. Soubor `wrangler.jsonc` je už připravený — stačí dát **Deploy** a máš vlastní HTTPS adresu zdarma.
